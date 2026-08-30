@@ -1,0 +1,36 @@
+
+services:
+
+  ros2-jazzy-utility:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+      - UID=${UID}
+      - GID=${GID}
+      - USER_NAME=${USER_NAME}
+      - BUILD_WITH_CUDA=${BUILD_WITH_CUDA}
+      - GID_AUDIO=${GID_AUDIO}
+      - GID_DIALOUT=${GID_DIALOUT}
+      - GID_VIDEO=${GID_VIDEO}
+      - GID_RENDER=${GID_RENDER}
+      - GID_I2C=${GID_I2C}
+    image: rosenv:ros2-jazzy-utility
+    container_name: ros2-jazzy-utility
+    #stdin_open: true
+    tty: true
+    # devices:
+    # - /dev/snd:/dev/snd
+    # - /dev/dri:/dev/dri
+    env_file:
+    - .env
+    environment:
+    - DISPLAY=${DISPLAY}
+    - QT_QPA_PLATFORM=xcb
+    - XDG_RUNTIME_DIR=/tmp/runtime-${USER_NAME}
+    volumes:
+    - /dev:/dev
+    - /tmp/.X11-unix:/tmp/.X11-unix
+    - ${PWD}/home:/home/${USER_NAME}/mnt
+    - ${PWD}/tmp:/home/${USER_NAME}/mnt/tmp
+    - ${PWD}/setup:/setup

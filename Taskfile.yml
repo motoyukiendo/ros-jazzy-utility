@@ -1,0 +1,133 @@
+version: '3'
+
+vars:
+  ENV_DIR: ./docker/
+  SERVICE: ros2-jazzy-utility
+  PROJECT: rosenv
+  COMPOSE_FILES: >-
+    -f compose.yml
+    $([ "$RUNTIME_ENV" = "wsl" ] && echo "-f compose.wsl.yml")
+    $([ "$USE_GPU" = "ON" ] && echo "-f compose.gpu.yml")
+    -f compose.${NETWORK_MODE}.yml
+
+tasks:
+  _check-env:
+    internal: true
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    preconditions:
+      - sh: '[ "$RUNTIME_ENV" = "linux" ] || [ "$RUNTIME_ENV" = "wsl" ]'
+        msg: "RUNTIME_ENV is invalid."
+      - sh: '[ "$USE_GPU" = "ON" ] || [ "$USE_GPU" = "OFF" ]'
+        msg: "USE_GPU is invalid."
+
+  _update-env:
+    internal: true
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    silent: true
+    cmds:
+      - "sed -i -e 's/UID=.*$/UID='$(id -u)'/g' .env"
+      - "sed -i -e 's/GID=.*$/GID='$(id -g)'/g' .env"
+      - "sed -i -e 's/GID_AUDIO=.*$/GID_AUDIO='$(getent group audio | cut -d: -f3)'/g' .env"
+      - "sed -i -e 's/GID_DIALOUT=.*$/GID_DIALOUT='$(getent group dialout | cut -d: -f3)'/g' .env"
+      - "sed -i -e 's/GID_VIDEO=.*$/GID_VIDEO='$(getent group video | cut -d: -f3)'/g' .env"
+      - "sed -i -e 's/GID_RENDER=.*$/GID_RENDER='$(getent group render | cut -d: -f3)'/g' .env"
+      - "sed -i -e 's/GID_I2C=.*$/GID_I2C='$(getent group i2c | cut -d: -f3)'/g' .env"
+
+  up-host:
+    desc: docker compose up host
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    env:
+      NETWORK_MODE: host
+    silent: true
+    cmds:
+      - "sed -i -e 's/NETWORK_MODE=.*$/NETWORK_MODE='${NETWORK_MODE}'/g' .env"
+      - task: _update-env
+      - task: _check-env
+      - task: _compose-up
+
+  up-bridge:
+    desc: docker compose up bridge
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    env:
+      NETWORK_MODE: bridge
+    silent: true
+    cmds:
+      - "sed -i -e 's/NETWORK_MODE=.*$/NETWORK_MODE='${NETWORK_MODE}'/g' .env"
+      - task: _update-env
+      - task: _check-env
+      - task: _compose-up
+
+  exec:
+    desc: docker compose exec
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    silent: true
+    cmds:
+      - task: _check-env
+      - task: _compose-exec
+
+  stop:
+    desc: docker compose stop
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    silent: true
+    cmds:
+      - task: _check-env
+      - task: _compose-stop
+
+  build:
+    desc: docker compose build
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    silent: true
+    cmds:
+      - task: _update-env
+      - task: _check-env
+      - task: _compose-build
+
+  _compose-up:
+    internal: true
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    silent: true
+    cmds:
+      - "PWD=$(pwd) docker compose {{.COMPOSE_FILES}} -p {{.PROJECT}} up -d"
+      # - "PWD=$(pwd) docker compose {{.COMPOSE_FILES}} -p {{.PROJECT}} up"
+
+  _compose-exec:
+    internal: true
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    silent: true
+    cmds:
+      - "PWD=$(pwd) docker compose {{.COMPOSE_FILES}}  -p {{.PROJECT}} exec {{.SERVICE}} /bin/bash"
+
+  _compose-stop:
+    internal: true
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    silent: true
+    cmds:
+      - "PWD=$(pwd) docker compose {{.COMPOSE_FILES}}  -p {{.PROJECT}} stop"
+
+  _compose-build:
+    internal: true
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    silent: true
+    cmds:
+      - "PWD=$(pwd) docker compose {{.COMPOSE_FILES}} build"
+      # - "PWD=$(pwd) docker compose {{.COMPOSE_FILES}} build --no-cache"
+      # - "PWD=$(pwd) docker compose --progress=plain {{.COMPOSE_FILES}} build --no-cache"
+
+  _compose-logs:
+    internal: true
+    dir: "{{.ENV_DIR}}"
+    dotenv: ['.env']
+    silent: true
+    cmds:
+      - "PWD=$(pwd) docker compose {{.COMPOSE_FILES}} -p {{.PROJECT}} logs -f"
