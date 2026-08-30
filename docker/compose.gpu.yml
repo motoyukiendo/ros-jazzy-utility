@@ -1,0 +1,15 @@
+
+services:
+
+  ros2-jazzy-utility:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+    - NVIDIA_VISIBLE_DEVICES=all
+    - NVIDIA_DRIVER_CAPABILITIES=all
+    - MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA

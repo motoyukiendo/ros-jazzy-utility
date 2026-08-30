@@ -1,0 +1,7 @@
+
+services:
+  ros2-jazzy-utility:
+    network_mode: host
+    privileged: true
+    #security_opt:
+    #- apparmor:unconfined
