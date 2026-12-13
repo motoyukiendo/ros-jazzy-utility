@@ -94,6 +94,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-urdf-tutorial \
     && rm -rf /var/lib/apt/lists/*
 
+# Graphics Library Framework
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libglfw3 \
+    libglfw3-dev \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
 # Gazebo Harmonic
 RUN if [ $(uname -m) = 'x86_64' ] ; \
     then \
@@ -156,6 +163,9 @@ RUN if [ ${BUILD_WITH_CUDA} = OFF ] ; \
 
 # livox-sdk2
 RUN ./setup-livox-sdk.sh
+
+# glim
+RUN ./setup-glim.sh
 
 # pip
 # RUN pip install --break-system-packages \
